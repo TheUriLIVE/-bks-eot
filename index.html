@@ -35,6 +35,8 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:10px
 select,input,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 textarea{min-height:88px;resize:vertical}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+.area{border-left:4px solid var(--g);padding-left:10px;margin:12px 0 16px}
+.area>label{margin-top:0}
 .grp{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--bg)}
 .grp select,.grp input,.grp textarea{background:var(--card)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
@@ -104,8 +106,7 @@ const DEF={
 };
 const NAMES={loc:"Post locations",staff:"Staff on duty",tour:"Tours",spot:"Locations / cross streets",action:"Enforcement actions",fleet:"Fleet vehicles",gender:"Gender",svc:"Service outcome",cb:"CODE BLUE"};
 const START={locs:["Coney Island Boardwalk Fixed Post"],date:"2025-05-23",duty:["Sergeant Saunders","Sergeant Sprott","Officer Woodliff","Officer Emilio","Officer Rivera"],tour:"0800x1630",fleet:"330",cb:"Not In Effect",incidents:"N/A",work:"N/A",
- wArea:"Coney Island Boardwalk",
- welfare:[{spot:"Riegelmann and Coney Island",items:[{n:1,g:"Male",s:"refused services"},{n:1,g:"Female",s:"refused services"},{n:1,g:"Female",s:"accepted services"}]},{spot:"Coney Island Boardwalk Pavilion",items:[{n:1,g:"Male",s:"refused services"}]}],
+ wAreas:[{area:"Coney Island Boardwalk",spots:[{spot:"Riegelmann and Coney Island",items:[{n:1,g:"Male",s:"refused services"},{n:1,g:"Female",s:"refused services"},{n:1,g:"Female",s:"accepted services"}]},{spot:"Coney Island Boardwalk Pavilion",items:[{n:1,g:"Male",s:"refused services"}]}]}],
  enf:[{spot:"Coney Island and Riegelmann Boardwalk",items:[{n:15,a:"mounted bike conditions corrected"}]},{spot:"West 9th and Riegelmann Boardwalk",items:[{n:1,a:"tent condition on beach corrected"}]},{spot:"West 8th and Riegelmann Boardwalk",items:[{n:1,a:"mango and watermelon cup vendor summoned for failure to have permit"}]},{spot:"West 25th and Riegelmann Boardwalk",items:[{n:2,a:"drones removed"}]},{spot:"Riegelmann and Aquarium Entrance",items:[{n:1,a:"Ice cart removed, fled upon PEP approach"}]},{spot:"West 15th and Riegelmann",items:[{n:1,a:"Ice cart removed, fled upon PEP approach"},{n:1,a:"Kabob stand removed, fled upon PEP approach"}]},{spot:"Kaiser",items:[{n:1,a:"67 condition removed"}]}],
  req:[{spot:"Riegelmann and Coney Island Boardwalk",text:"(1) female 10-20 with service dog requested services"},{spot:"West 25th and Surf",text:"82 y/o female aided, conscious, breathing, bleeding from head. Stated she was struck by a car. Possibly fell. Unsure due to head injury prohibiting her to really remember correctly. She was transported to Coney Island Hospital."}],
  comments:"The foot traffic was higher today for Memorial Day weekend. We patrolled on foot for most of the day. Officer Emilio and Officer Rivera had to confiscate a knife and take it to the 60th precinct, after summonsing and DOS-ing the mango and watermelon cup vendor. Sergeant Saunders and officer Woodliff enforced and educated many of people on the boardwalk with their bikes and scooters. Caught vendors fleeing near ramp at West 15th, were not able to catch them this time."
@@ -116,6 +117,7 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let L=Object.assign(clone(DEF),load("eot-lists-v1")||{});
 let S=Object.assign(clone(START),load("eot-state-v1")||{});
 if(!Array.isArray(S.locs))S.locs=S.loc?[S.loc]:[];delete S.loc;
+if(S.welfare){S.wAreas=(S.welfare.length||S.wArea)?[{area:S.wArea||"",spots:S.welfare}]:[];delete S.welfare;delete S.wArea}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const get=p=>p.split(".").reduce((o,k)=>o[k],S);
 const set=(p,v)=>{const a=p.split("."),k=a.pop();a.reduce((o,k)=>o[k],S)[k]=v};
@@ -143,11 +145,12 @@ function render(){
 </section>
 
 <section><h2>Public welfare</h2>
-<label>Area heading</label>${sel("wArea","spot",S.wArea)}
-${S.welfare.map((g,i)=>`<div class="grp"><div class="top">${sel(`welfare.${i}.spot`,"spot",g.spot)}${x(`welfare.${i}`,"Remove location")}</div>
-${g.items.map((t,j)=>`<div class="wi">${num(`welfare.${i}.items.${j}.n`,t.n)}${sel(`welfare.${i}.items.${j}.g`,"gender",t.g)}<span class="code">10-20</span>${x(`welfare.${i}.items.${j}`,"Remove person")}<div class="full">${sel(`welfare.${i}.items.${j}.s`,"svc",t.s)}</div></div>`).join("")}
-${add(`welfare.${i}.items`,"witem","Add person")}</div>`).join("")}
-${add("welfare","welfare","Add welfare location")}
+${S.wAreas.map((A,a)=>{const w=`wAreas.${a}.spots`;return `<div class="area"><label>Area heading</label><div class="top">${sel(`wAreas.${a}.area`,"spot",A.area)}${x(`wAreas.${a}`,"Remove area")}</div>
+${A.spots.map((g,i)=>`<div class="grp"><div class="top">${sel(`${w}.${i}.spot`,"spot",g.spot)}${x(`${w}.${i}`,"Remove location")}</div>
+${g.items.map((t,j)=>`<div class="wi">${num(`${w}.${i}.items.${j}.n`,t.n)}${sel(`${w}.${i}.items.${j}.g`,"gender",t.g)}<span class="code">10-20</span>${x(`${w}.${i}.items.${j}`,"Remove person")}<div class="full">${sel(`${w}.${i}.items.${j}.s`,"svc",t.s)}</div></div>`).join("")}
+${add(`${w}.${i}.items`,"witem","Add person")}</div>`).join("")}
+${add(w,"welfare","Add welfare location")}</div>`}).join("")}
+${add("wAreas","warea","Add area heading")}
 </section>
 
 <section><h2>Incidents</h2><input data-k="incidents" value="${esc(S.incidents)}" placeholder="N/A"></section>
@@ -187,9 +190,9 @@ function report(){
  line(`${lab("Date")} <b>${fmtDate(S.date)}</b>`,`Date: ${fmtDate(S.date)}`);
  line(`${lab("On Duty")} <b>${esc(S.duty.join(", "))}</b>`,`On Duty: ${S.duty.join(", ")}`);
  line(`${lab("Tour")} <b>${esc(S.tour)}</b>`,`Tour: ${S.tour}`);
- if(!S.welfare.length)line(`${lab("Public Welfare")} N/A`,"Public Welfare: N/A");
- else{line(lab("Public Welfare"),"Public Welfare:");if(S.wArea)line(`<b>${sup(S.wArea)}</b>`,S.wArea);
-  S.welfare.forEach(g=>{bul(sup(g.spot),g.spot);g.items.forEach(t=>{const s=`(${t.n}) ${t.g} 10-20 ${t.s}`;line(esc(s),s)})})}
+ if(!S.wAreas.length)line(`${lab("Public Welfare")} N/A`,"Public Welfare: N/A");
+ else{line(lab("Public Welfare"),"Public Welfare:");S.wAreas.forEach(A=>{if(A.area)line(`<b>${sup(A.area)}</b>`,A.area);
+  A.spots.forEach(g=>{line(sup(g.spot),g.spot);g.items.forEach(t=>{const s=`(${t.n}) ${t.g} 10-20 ${t.s}`;line(esc(s),s)})})})}
  line(`${lab("CODE BLUE")} <b>${esc(S.cb)}</b>`,`CODE BLUE: ${S.cb}`);
  line(`${lab("Incidents")} <b>${sup(S.incidents||"N/A")}</b>`,`Incidents: ${S.incidents||"N/A"}`);
  if(!S.enf.length)line(`${lab("Enforcement Action")} N/A`,"Enforcement Action: N/A");
@@ -223,7 +226,7 @@ f.addEventListener("change",e=>{const el=e.target,k=el.dataset.k;if(!k||el.tagNa
  if(el.value==="__add"){const key=el.dataset.l;ask(`Add to ${NAMES[key]}`,true,v=>{if(!v)return;if(!L[key].includes(v))L[key].push(v);store("eot-lists-v1",L);set(k,v);save()});return}
  set(k,el.dataset.n?+el.value:el.value);save()});
 
-const TPL={welfare:()=>({spot:L.spot[0]||"",items:[{n:1,g:L.gender[0]||"",s:L.svc[0]||""}]}),witem:()=>({n:1,g:L.gender[0]||"",s:L.svc[0]||""}),enf:()=>({spot:L.spot[0]||"",items:[{n:1,a:L.action[0]||""}]}),eitem:()=>({n:1,a:L.action[0]||""}),req:()=>({spot:L.spot[0]||"",text:""})};
+const TPL={warea:()=>({area:L.spot[0]||"",spots:[TPL.welfare()]}),welfare:()=>({spot:L.spot[0]||"",items:[{n:1,g:L.gender[0]||"",s:L.svc[0]||""}]}),witem:()=>({n:1,g:L.gender[0]||"",s:L.svc[0]||""}),enf:()=>({spot:L.spot[0]||"",items:[{n:1,a:L.action[0]||""}]}),eitem:()=>({n:1,a:L.action[0]||""}),req:()=>({spot:L.spot[0]||"",text:""})};
 f.addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const a=b.dataset.act,k=b.dataset.k;
  if(a==="add"){get(k).push(TPL[b.dataset.t]())}
  else if(a==="del"){const p=k.split("."),i=+p.pop();get(p.join(".")).splice(i,1)}
@@ -236,7 +239,7 @@ f.addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!
  save();render()});
 
 document.getElementById("newday").onclick=()=>ask("Start a new day? This clears today's entries but keeps the post, crew, tour and fleet.",false,()=>{
- S=Object.assign(clone(START),{locs:S.locs,duty:S.duty,tour:S.tour,fleet:S.fleet,wArea:S.wArea,date:today(),welfare:[],enf:[],req:[],comments:"",incidents:"N/A",work:"N/A",cb:L.cb[0]||"Not In Effect"});save();toast("Ready for a new day")});
+ S=Object.assign(clone(START),{locs:S.locs,duty:S.duty,tour:S.tour,fleet:S.fleet,wAreas:S.wAreas.map(A=>({area:A.area,spots:[]})),date:today(),enf:[],req:[],comments:"",incidents:"N/A",work:"N/A",cb:L.cb[0]||"Not In Effect"});save();toast("Ready for a new day")});
 
 document.getElementById("copy").onclick=async()=>{const r=report();const html=`<div style="font-family:'Times New Roman',serif;font-size:12pt">${r.html}</div>`;
  try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([r.text],{type:"text/plain"})})]);toast("Copied. Paste into your email or Word.")}
@@ -261,8 +264,8 @@ function P(runs,o={}){const sp=`<w:spacing w:after="${o.after??70}"${o.line?' w:
 const LB=(l,v,bold=true)=>P(R(l+":",{b:1,u:1})+(v?R(" "+v,{b:bold}):""));
 function docxBody(){const o=[];
  o.push(LB("Locations",S.locs.join(", ")),LB("Date",fmtDate(S.date)),LB("On Duty",S.duty.join(", ")),LB("Tour",S.tour));
- if(!S.welfare.length)o.push(LB("Public Welfare","N/A"));else{o.push(LB("Public Welfare",""));if(S.wArea)o.push(P(R(S.wArea,{b:1}),{after:74}));
-  S.welfare.forEach(g=>{o.push(P(R(g.spot),{num:1,after:3}));g.items.forEach(t=>o.push(P(R(`(${t.n}) ${t.g} 10-20 ${t.s}`),{after:3})))});o.push(P("",{after:3}))}
+ if(!S.wAreas.length)o.push(LB("Public Welfare","N/A"));else{o.push(LB("Public Welfare",""));S.wAreas.forEach(A=>{if(A.area)o.push(P(R(A.area,{b:1}),{after:74}));
+  A.spots.forEach(g=>{o.push(P(R(g.spot),{after:3}));g.items.forEach(t=>o.push(P(R(`(${t.n}) ${t.g} 10-20 ${t.s}`),{after:3})))});o.push(P("",{after:3}))})}
  o.push(LB("CODE BLUE",S.cb),LB("Incidents",S.incidents||"N/A"));
  if(!S.enf.length)o.push(LB("Enforcement Action","N/A"));else{o.push(LB("Enforcement Action",""));
   S.enf.forEach(g=>{o.push(P(R(g.spot,{b:1}),{after:74}));g.items.forEach(t=>o.push(P(R(`(${t.n}) ${t.a}`),{num:3,list:1,after:74})))})}
