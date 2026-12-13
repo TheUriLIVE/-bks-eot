@@ -83,7 +83,8 @@ details textarea{min-height:120px}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
 </style>
 <div class="bar"><button type="button" class="sec" id="newday">New day</button><button type="button" class="sec" id="copy">Copy</button><button type="button" class="go" id="finish">Finish</button></div>
-<div class="dlg" id="fin" hidden><div><h3>Final copy</h3><p class="hint" style="margin:0 0 12px">Makes the finished report with the original heading and logos.</p><button type="button" class="fbtn" id="word">Download Word file</button><button type="button" class="fbtn" id="pdf">Print or save as PDF</button><div class="btns"><button type="button" id="fclose">Close</button></div></div></div>
+<div class="dlg" id="fin" hidden><div><h3>Final copy</h3><p class="hint" style="margin:0 0 12px">Makes the finished report with the original heading and logos.</p><label for="fname" style="margin-top:0">File name</label><div style="display:flex;align-items:center;gap:6px"><input id="fname" autocomplete="off" spellcheck="false"><span class="code">.docx</span></div><button type="button" class="add" id="freset" style="margin:6px 0 4px">Reset name</button>
+<button type="button" class="fbtn" id="word">Download Word file</button><button type="button" class="fbtn" id="pdf">Print or save as PDF</button><div class="btns"><button type="button" id="fclose">Close</button></div></div></div>
 <div id="print"><div class="ph"><div class="pt"><p>+</p><p>City of New York &nbsp;&nbsp; End of Tour Report</p><p>Parks &amp; Recreation</p><p style="padding-left:2.2em">nyc.gov/parks</p></div><img src="logos.png" alt=""></div><div id="pbody"></div></div>
 <div class="dlg" id="dlg" hidden><div><h3 id="dq"></h3><input id="di"><div class="btns"><button type="button" id="dc">Cancel</button><button type="button" class="ok" id="do">OK</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -243,9 +244,13 @@ document.getElementById("copy").onclick=async()=>{const r=report();const html=`<
  catch(e2){const s=getSelection(),rg=document.createRange();rg.selectNodeContents(paper);s.removeAllRanges();s.addRange(rg);toast("Report selected. Use your phone's Copy.")}}};
 
 const fin=document.getElementById("fin");
-document.getElementById("finish").onclick=()=>{fin.hidden=false};
+const defName=()=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(S.date||"");return (m?`${+m[2]}.${+m[3]}.${m[1].slice(2)}`:"EOT")+"_BK_SOUTH_EOT"};
+const fname=document.getElementById("fname");
+const getName=()=>(fname.value.replace(/\.docx$/i,"").replace(/[\\/:*?"<>|]+/g,"-").trim()||defName());
+document.getElementById("freset").onclick=()=>{fname.value=defName()};
+document.getElementById("finish").onclick=()=>{fname.value=defName();fin.hidden=false};
 document.getElementById("fclose").onclick=()=>{fin.hidden=true};
-document.getElementById("pdf").onclick=()=>{fin.hidden=true;document.getElementById("pbody").innerHTML=report().html;try{window.print()}catch(e){toast("Printing isn't available here")}};
+document.getElementById("pdf").onclick=()=>{const t=document.title;document.title=getName();fin.hidden=true;document.getElementById("pbody").innerHTML=report().html;try{window.print()}catch(e){toast("Printing isn't available here")}setTimeout(()=>{document.title=t},1500)};
 
 const X=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const TNR='<w:rFonts w:ascii="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>';
@@ -270,7 +275,7 @@ document.getElementById("word").onclick=async()=>{const b=document.getElementByI
   const zip=await JSZip.loadAsync(await res.arrayBuffer());const xml=await zip.file("word/document.xml").async("string");
   zip.file("word/document.xml",xml.replace(/<w:p><w:r><w:t>@@BODY@@<\/w:t><\/w:r><\/w:p>/,()=>docxBody()));
   const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
-  const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(S.date||"");const name=(m?`${+m[2]}.${+m[3]}.${m[1].slice(2)}`:"EOT")+"_BK_SOUTH_EOT.docx";
+  const name=getName()+".docx";
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
   fin.hidden=true;toast("Downloaded "+name)}
  catch(e){toast("Couldn't make the Word file here. Use the website link.")}
