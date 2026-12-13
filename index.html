@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>End of Tour Report</title>
-<meta name="claude:search" content="A phone-friendly fill-in form for a daily park patrol End of Tour report. Pick one or more posts, the date, crew, tour and fleet from dropdowns, add welfare checks, enforcement actions and service requests line by line, and watch a printed-style report build alongside. One button copies the finished report for pasting into email or Word, and the dropdown lists can be edited.">
+<meta name="claude:search" content="A phone-friendly fill-in form for a daily park patrol End of Tour report. Pick one or more posts, the date, crew, tour and fleet from dropdowns, add welfare checks, enforcement actions and service requests line by line, and watch a printed-style report build alongside. Finish makes a final copy as a Word file or printable PDF with the report heading, Copy puts it on the clipboard, and the dropdown lists can be edited.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -66,8 +66,8 @@ details textarea{min-height:120px}
 
 <style>
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:5}
-.bar button{min-height:48px;padding:10px 18px;border-radius:12px;border:0;font-weight:700;cursor:pointer}
-.go{background:var(--acc);color:#fff;flex:1;max-width:340px}
+.bar button{min-height:48px;padding:10px 14px;border-radius:12px;border:0;font-weight:700;cursor:pointer}
+.go{background:var(--acc);color:#fff;flex:1;max-width:300px}
 .sec{background:var(--bg);border:1px solid var(--line)!important}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:9}
 .dlg[hidden]{display:none}
@@ -76,10 +76,15 @@ details textarea{min-height:120px}
 .dlg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 .dlg .btns button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
 .dlg .btns .ok{background:var(--g);color:#fff;border-color:var(--g)}
+.fbtn{display:block;width:100%;min-height:48px;margin:8px 0;border-radius:12px;border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer}
+#print{display:none}
+@media print{@page{size:letter;margin:.8in .9in}body{background:#fff;padding:0}body>*:not(#print){display:none!important}#print{display:block;color:#000;font:12pt/1.35 "Times New Roman",Times,serif}#print .ph{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px}#print .pt p{margin:0;font:bold 8pt/1.3 Arial,sans-serif}#print .ph img{width:2.45in}#print p{margin:0 0 6px}#print ul{margin:0 0 6px;padding-left:22px}#print .t{text-align:center;font-size:16pt;margin-bottom:16px}}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#13201a;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:10;transition:opacity .3s}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
 </style>
-<div class="bar"><button type="button" class="sec" id="newday">Start new day</button><button type="button" class="go" id="copy">Copy report</button></div>
+<div class="bar"><button type="button" class="sec" id="newday">New day</button><button type="button" class="sec" id="copy">Copy</button><button type="button" class="go" id="finish">Finish</button></div>
+<div class="dlg" id="fin" hidden><div><h3>Final copy</h3><p class="hint" style="margin:0 0 12px">Makes the finished report with the original heading and logos.</p><button type="button" class="fbtn" id="word">Download Word file</button><button type="button" class="fbtn" id="pdf">Print or save as PDF</button><div class="btns"><button type="button" id="fclose">Close</button></div></div></div>
+<div id="print"><div class="ph"><div class="pt"><p>+</p><p>City of New York &nbsp;&nbsp; End of Tour Report</p><p>Parks &amp; Recreation</p><p style="padding-left:2.2em">nyc.gov/parks</p></div><img src="logos.png" alt=""></div><div id="pbody"></div></div>
 <div class="dlg" id="dlg" hidden><div><h3 id="dq"></h3><input id="di"><div class="btns"><button type="button" id="dc">Cancel</button><button type="button" class="ok" id="do">OK</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -237,8 +242,43 @@ document.getElementById("copy").onclick=async()=>{const r=report();const html=`<
  catch(e){try{await navigator.clipboard.writeText(r.text);toast("Copied as plain text.")}
  catch(e2){const s=getSelection(),rg=document.createRange();rg.selectNodeContents(paper);s.removeAllRanges();s.addRange(rg);toast("Report selected. Use your phone's Copy.")}}};
 
+const fin=document.getElementById("fin");
+document.getElementById("finish").onclick=()=>{fin.hidden=false};
+document.getElementById("fclose").onclick=()=>{fin.hidden=true};
+document.getElementById("pdf").onclick=()=>{fin.hidden=true;document.getElementById("pbody").innerHTML=report().html;try{window.print()}catch(e){toast("Printing isn't available here")}};
+
+const X=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const TNR='<w:rFonts w:ascii="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>';
+function R(t,o={}){if(!t)return"";return String(t).split(/(?<=\d)(st|nd|rd|th)\b/).map((part,i)=>part?`<w:r><w:rPr>${TNR}${o.b?"<w:b/>":""}<w:sz w:val="24"/>${o.u?'<w:u w:val="single" w:color="000000"/>':""}${i%2?'<w:vertAlign w:val="superscript"/>':""}</w:rPr><w:t xml:space="preserve">${X(part)}</w:t></w:r>`:"").join("")}
+function P(runs,o={}){const sp=`<w:spacing w:after="${o.after??70}"${o.line?' w:line="284" w:lineRule="auto"':""}/>`;
+ const pp=(o.list?'<w:pStyle w:val="ListParagraph"/>':"")+(o.num?`<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${o.num}"/></w:numPr>`:"")+sp+(o.num?"":`<w:ind w:left="15"/>`);
+ return `<w:p><w:pPr>${pp}<w:rPr>${TNR}</w:rPr></w:pPr>${runs}</w:p>`}
+const LB=(l,v,bold=true)=>P(R(l+":",{b:1,u:1})+(v?R(" "+v,{b:bold}):""));
+function docxBody(){const o=[];
+ o.push(LB("Locations",S.locs.join(", ")),LB("Date",fmtDate(S.date)),LB("On Duty",S.duty.join(", ")),LB("Tour",S.tour));
+ if(!S.welfare.length)o.push(LB("Public Welfare","N/A"));else{o.push(LB("Public Welfare",""));if(S.wArea)o.push(P(R(S.wArea,{b:1}),{after:74}));
+  S.welfare.forEach(g=>{o.push(P(R(g.spot),{num:1,after:3}));g.items.forEach(t=>o.push(P(R(`(${t.n}) ${t.g} 10-20 ${t.s}`),{after:3})))});o.push(P("",{after:3}))}
+ o.push(LB("CODE BLUE",S.cb),LB("Incidents",S.incidents||"N/A"));
+ if(!S.enf.length)o.push(LB("Enforcement Action","N/A"));else{o.push(LB("Enforcement Action",""));
+  S.enf.forEach(g=>{o.push(P(R(g.spot,{b:1}),{after:74}));g.items.forEach(t=>o.push(P(R(`(${t.n}) ${t.a}`),{num:3,list:1,after:74})))})}
+ if(!S.req.length)o.push(LB("Requests for Service","N/A"));else{o.push(LB("Requests for Service",""));S.req.forEach(r=>o.push(P(R(r.spot+"-",{b:1})+R(" "+r.text),{after:45})))}
+ o.push(LB("Work Orders",S.work||"N/A",false),LB("Fleet",S.fleet),LB("Additional Comments",""));
+ (S.comments||"").split(/\n+/).filter(Boolean).forEach(c=>o.push(P(R(c),{after:120,line:1})));
+ return o.join("")}
+document.getElementById("word").onclick=async()=>{const b=document.getElementById("word");b.textContent="Making Word file…";
+ try{if(!window.JSZip)throw new Error("zip");const res=await fetch("template.docx");if(!res.ok)throw new Error("template");
+  const zip=await JSZip.loadAsync(await res.arrayBuffer());const xml=await zip.file("word/document.xml").async("string");
+  zip.file("word/document.xml",xml.replace(/<w:p><w:r><w:t>@@BODY@@<\/w:t><\/w:r><\/w:p>/,()=>docxBody()));
+  const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(S.date||"");const name=(m?`${+m[2]}.${+m[3]}.${m[1].slice(2)}`:"EOT")+"_BK_SOUTH_EOT.docx";
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  fin.hidden=true;toast("Downloaded "+name)}
+ catch(e){toast("Couldn't make the Word file here. Use the website link.")}
+ b.textContent="Download Word file"};
+
 render();
 }
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </body>
 </html>
